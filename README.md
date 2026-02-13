@@ -10,4 +10,4 @@ A Tampermonkey script to crack Retro Bowl on web.
         <li>Step 5: Ctrl+S to save the script</li>
         <li>Step 6: Enjoy!</li>
     </ul>
-
+Full Credits to flancast90 for the inspo, this cracker is just an improved version of his with some tweaks.
