@@ -1,10 +1,11 @@
 // ==UserScript==
 // @name         Retro Bowl Cracker
 // @namespace    http://tampermonkey.net/
-// @version      0.8
+// @version      1.1
 // @description  Cracked client for retro bowl credits, salary cap, 1st draft picks, and more!
-// @author       aplos-interactive
-// @match        https://freegamesunblocked76.github.io/retro-bowl/
+// @author       flancast90
+// @match        https://freegamesunblocked76.github.io/retro-bowl/*
+// @match        https://game316009.konggames.com/gamez/0031/6009/live/index.html
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=retrobowl.app
 // @grant        none
 // @run-at       document-end
@@ -140,6 +141,73 @@
             let newSave = saveData.replace(/condition="[0-9]+"/g, `condition="10"`);
             newSave = newSave.replace(/morale="[0-9]+"/g, `morale="10"`);
             localStorage.setItem(saveDataKey, newSave);
+        }
+
+        const renameAllPlayers = (firstName, lastName) => {
+            if (!saveDataKey) saveDataKey = findSaveDataKey();
+            const saveData = localStorage.getItem(saveDataKey);
+            if (!saveData) {
+                alert('Save data not found!');
+                return;
+            }
+            
+            // Replace first names
+            let newSave = saveData.replace(/first_name="[^"]*"/g, `first_name="${firstName}"`);
+            // Replace last names
+            newSave = newSave.replace(/last_name="[^"]*"/g, `last_name="${lastName}"`);
+            // Also replace surname if that's used instead
+            newSave = newSave.replace(/surname="[^"]*"/g, `surname="${lastName}"`);
+            
+            localStorage.setItem(saveDataKey, newSave);
+            
+            console.log(`All players renamed to ${firstName} ${lastName}`);
+        }
+
+        const maxOutPlayers = () => {
+            if (!saveDataKey) saveDataKey = findSaveDataKey();
+            let saveData = localStorage.getItem(saveDataKey);
+            if (!saveData) {
+                alert('Save data not found!');
+                return;
+            }
+            
+            // This function finds player data and sets their current rating to match their potential
+            // The regex looks for patterns like: rating="3" potential="5" and changes to rating="5" potential="5"
+            
+            // Split the save data to process each player individually
+            const playerRegex = /<player([^>]*)>/g;
+            let match;
+            let newSave = saveData;
+            
+            // Find all player tags and process them
+            while ((match = playerRegex.exec(saveData)) !== null) {
+                const playerData = match[1];
+                
+                // Extract potential value
+                const potentialMatch = playerData.match(/potential="([0-9]+)"/);
+                if (potentialMatch) {
+                    const potential = potentialMatch[1];
+                    
+                    // Find the entire player tag
+                    const fullPlayerTag = match[0];
+                    
+                    // Replace rating with potential value in this player tag
+                    const updatedPlayerTag = fullPlayerTag.replace(/rating="[0-9]+"/g, `rating="${potential}"`);
+                    
+                    // Replace in the save data
+                    newSave = newSave.replace(fullPlayerTag, updatedPlayerTag);
+                }
+            }
+            
+            // Alternative approach: replace rating with potential using a more general pattern
+            // This looks for rating="X" followed eventually by potential="Y" and syncs them
+            newSave = newSave.replace(/rating="([0-9]+)"([^<]*?)potential="([0-9]+)"/g, (match, rating, middle, potential) => {
+                return `rating="${potential}"${middle}potential="${potential}"`;
+            });
+            
+            localStorage.setItem(saveDataKey, newSave);
+            
+            console.log('All players maxed out to their potential');
         }
 
         const showAllKeys = () => {
@@ -343,6 +411,32 @@
             });
         }
 
+        const injectRenameBtn = () => {
+            createButton("renameBtn", "👤 Rename All", () => {
+                const firstName = window.prompt("Enter first name for all players:");
+                if (!firstName) return;
+                
+                const lastName = window.prompt("Enter last name for all players:");
+                if (!lastName) return;
+                
+                if (confirm(`Rename ALL players to ${firstName} ${lastName}?`)) {
+                    renameAllPlayers(firstName, lastName);
+                    alert(`All players renamed to ${firstName} ${lastName}! Reloading...`);
+                    window.location.reload();
+                }
+            });
+        }
+
+        const injectMaxOutBtn = () => {
+            createButton("maxOutBtn", "⭐ Max Potential", () => {
+                if (confirm("Max out all players to their potential rating?")) {
+                    maxOutPlayers();
+                    alert('All players maxed to potential! Reloading...');
+                    window.location.reload();
+                }
+            });
+        }
+
         const injectDebugBtn = () => {
             createButton("debugBtn", "🔍 Debug", () => {
                 showAllKeys();
@@ -351,7 +445,7 @@
 
         const injectInfoBtn = () => {
             createButton("infoBtn", "ℹ️ Info", () => {
-                alert(`RB Cracker v0.8
+                alert(`RB Cracker v1.1
 By flancast90
 github.com/flancast90`);
             });
@@ -367,6 +461,8 @@ github.com/flancast90`);
             injectTrainingBtn();
             injectRehabBtn();
             injectConditionBtn();
+            injectRenameBtn();
+            injectMaxOutBtn();
             injectDebugBtn();
             injectInfoBtn();
             console.log('All buttons injected successfully');
