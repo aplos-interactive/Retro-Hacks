@@ -3,7 +3,7 @@
 // @namespace    http://tampermonkey.net/
 // @version      2.5
 // @description  retro bowl cheats lol
-// @author       flancast90
+// @author       aplos-int
 // @match        https://freegamesunblocked76.github.io/retro-bowl/*
 // @match        https://game316009.konggames.com/gamez/0031/6009/live/index.html
 // @grant        none
