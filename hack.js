@@ -84,7 +84,7 @@ function setRehab(n) {
 function maxAttitude() {
     var d = load(); if (!d) return
     // attitude is a hex-encoded double. 8 zero pad then the value
-    // 100.0 in little-endian = 0000000000005940
+    // 100.0 in little-endian = 0000000000005940 welcome to retro hacks :D
     d = d.replace(/(6174746974756465)(0{8})([0-9A-Fa-f]{16})/gi, '$1$20000000000005940')
     save(d)
 }
