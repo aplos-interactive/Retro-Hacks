@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         rb cracker
 // @namespace    http://tampermonkey.net/
-// @version      2.5
+// @version      2.6
 // @description  retro bowl cheats lol
 // @author       aplos-int
-// @match        https://freegamesunblocked76.github.io/retro-bowl/*
+// @match        https://retrobowl.us.com/
 // @match        https://game316009.konggames.com/gamez/0031/6009/live/index.html
 // @grant        none
 // @run-at       document-end
@@ -15,18 +15,23 @@
 var saveKey = null
 var menuOpen = true
 
-function findKey() {
-    if (saveKey) return saveKey
+// same lookup as before, but no alert (safe to use on a fresh browser)
+function findKeyQuiet() {
     var tries = ['RetroBowl.0.savedata.ini', 'RetroBowl.savedata.ini', 'savedata.ini', 'RetroBowl']
     for (var i = 0; i < tries.length; i++) {
-        if (localStorage.getItem(tries[i])) { saveKey = tries[i]; return saveKey }
+        if (localStorage.getItem(tries[i])) return tries[i]
     }
-    for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i)
-        if (k.toLowerCase().indexOf('retro') > -1 || k.toLowerCase().indexOf('bowl') > -1) {
-            saveKey = k; return saveKey
-        }
+    for (var j = 0; j < localStorage.length; j++) {
+        var k = localStorage.key(j)
+        if (k.toLowerCase().indexOf('retro') > -1 || k.toLowerCase().indexOf('bowl') > -1) return k
     }
+    return null
+}
+
+function findKey() {
+    if (saveKey) return saveKey
+    var k = findKeyQuiet()
+    if (k) { saveKey = k; return saveKey }
     alert('no save found, play a game first')
     return null
 }
@@ -36,7 +41,10 @@ function load() {
     return k ? localStorage.getItem(k) : null
 }
 
-function save(data) { localStorage.setItem(findKey(), data) }
+function save(data) {
+    var k = findKey()
+    if (k) localStorage.setItem(k, data)
+}
 
 function strToHex(s) {
     var out = ''
@@ -101,6 +109,35 @@ function renameAll(first, last) {
 
 function go(fn) { fn(); location.reload() }
 
+// pick a save file from disk and write it into localStorage
+function loadFile() {
+    var input = document.createElement('input')
+    input.type = 'file'
+    input.accept = '.ini,.txt,text/plain'
+    input.onchange = function() {
+        var file = input.files[0]
+        if (!file) return
+        var reader = new FileReader()
+        reader.onload = function() {
+            var text = reader.result
+            // sanity check so a random file can't clobber your save
+            if (text.indexOf('coach_credit') === -1) {
+                alert('that doesnt look like a retro bowl save')
+                return
+            }
+            var k = saveKey || findKeyQuiet() || 'RetroBowl.0.savedata.ini'
+            // stash the current save so you can undo
+            var old = localStorage.getItem(k)
+            if (old) localStorage.setItem('rbc_backup', old)
+            localStorage.setItem(k, text)
+            saveKey = k
+            location.reload()
+        }
+        reader.readAsText(file)
+    }
+    input.click()
+}
+
 function buildMenu() {
     if (document.getElementById('rbc')) return
 
@@ -149,6 +186,13 @@ function buildMenu() {
             a.download = 'retrobowl_save.ini'
             a.click()
             URL.revokeObjectURL(a.href)
+        }],
+        ['load save',     function() { loadFile() }],
+        ['undo load',     function() {
+            var b = localStorage.getItem('rbc_backup')
+            if (!b) { alert('no backup yet'); return }
+            save(b)
+            location.reload()
         }],
         ['debug',         function() {
             var keys = []
